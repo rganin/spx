@@ -1,0 +1,38 @@
+experiment,name,pattern_type,rule,n,metric,hit_rate,ci_low,ci_high,baseline,verdict
+E01,information clock 13:00,time-of-day decay,P(|close − price at 13:00| ≤ 20),127,hit rate,0.6929133858267716,0.6080055153801491,0.7664931150248597,coin flip,Accepted
+E01,information clock 14:00,time-of-day decay,P(|close − price at 14:00| ≤ 20),127,hit rate,0.8188976377952756,0.7428863739239397,0.8761827906231157,13:00 rate,Accepted
+E01,information clock 15:00,time-of-day decay,P(|close − price at 15:00| ≤ 10),127,hit rate,0.6377952755905512,0.5512931338949045,0.7162058878229589,13:00 rate,Accepted
+E01,information clock 15:50,time-of-day decay,P(|close − price at 15:50| ≤ 10),127,hit rate,0.7637795275590551,0.6828415548520742,0.8292280010078358,13:00 rate,Accepted
+E02,recent VWAP at 13:00,level magnet,P(|close − recent VWAP| ≤ 10),127,hit rate,0.4645669291338583,0.3801415267340102,0.5510730105385392,current price 47.2%,Rejected (worse than price)
+E02,session POC at 13:00,level magnet,P(|close − session POC| ≤ 10),127,hit rate,0.33858267716535434,0.2620962341325621,0.4245477689979408,current price 47.2%,Rejected (worse than price)
+E02,day midpoint at 13:00,level magnet,P(|close − day midpoint| ≤ 10),127,hit rate,0.3543307086614173,0.27653790300368086,0.44067741689457773,current price 47.2%,Rejected (worse than price)
+E03,exact-call base rate,round strike / exactness,P(|close − 13:00 price| ≤ 5),127,hit rate,0.2677165354330709,0.19836232021253514,0.3507107574630665,within ±20 = 69.3%,"Rare; a 7340 call is a good day, not a law"
+E03,close mod 5,round-number pinning,KS test vs uniform (p=0.70),127,KS p,0.7042384727903297,,,uniform,Rejected
+E04,best reversion/momentum rule,mean reversion vs momentum,dv30: close = price + b·signal,55,OOS skill,0.0124244390482006,,,0% (current price),No economic edge
+E05,best day-type switch,trend vs range conditioning,V when efficiency ≤ 0.035,55,OOS skill,-0.060113250837533,,,0% (current price),Rejected (negative skill)
+E09,best point model (rf),ML / regression point forecast,"walk-forward, 24 causal features",57,OOS skill,-0.038994625482245,,,MAE 13.79,Rejected at 13:00
+E10,best analog matcher,chart-shape analog,"path + context, k=40",67,OOS skill,-0.0148072695352834,,,MAE 13.67,Rejected
+E06,fade the late high,last-10-minute extreme,short when 15:50 price is in top 20% of day range,28,hit rate (down),0.7857142857142857,0.6046105292072612,0.8978767829881058,coin flip 50%,"Accepted, regime-dependent"
+E06,buy the late low,last-10-minute extreme,long when 15:50 price is in bottom 20% of day range,26,hit rate (up),0.6153846153846154,0.42534520039420076,0.7757164048816557,coin flip 50%,Rejected (no bounce)
+E07,fade the last-30m high,last-hour extreme,short at 15:30 when price is in top 20% of range,29,hit rate (down),0.7586206896551724,0.578920477816713,0.8778173181493787,coin flip 50%,Weak / unstable
+E14,80% cone at 13:00,volatility cone,P(close inside 80% Student-t cone),67,coverage,0.8805970149253731,0.7816775692760262,0.9382384122941246,nominal 80%,Accepted (conservative)
+E14,80% cone at 15:00,volatility cone,P(close inside 80% Student-t cone),67,coverage,0.7761194029850746,0.6629280717766178,0.8593639148527074,nominal 80%,Accepted (approx.)
+E14,80% cone at 15:30,volatility cone,P(close inside 80% Student-t cone),67,coverage,0.7014925373134329,0.5834456017927899,0.7976863884502311,nominal 80%,Weak / under-covers
+E08,90% cone at 13:00,volatility cone,P(close inside 90% Student-t cone),67,coverage,0.9104477611940298,0.8180703630060067,0.9583096171186658,nominal 90%,Accepted (conservative)
+E14,band probability at 13:00,probability calibration,predicted vs realised P(|close−price|≤10),67,hit rate,0.5522388059701493,0.4335740153183886,0.6652379821520243,mean predicted 46%,Approximate / slightly under-confident
+E11,peak-gamma strike,0DTE gamma pinning,P(|close − peak-gamma strike| ≤ 5),34,hit rate,0.058823529411764705,0.016282313063842452,0.1909393688946371,spot 29.4%,Rejected
+E11,spot,0DTE gamma pinning,P(|close − spot| ≤ 5),34,hit rate,0.29411764705882354,0.16834452609931952,0.4616922588146376,—,Benchmark
+E12,IB state above,opening-range persistence,P(close above the 60m IB | state at 13:00),39,hit rate,0.717948717948718,0.5622438267752261,0.8345667498605671,base rate 28.3%/29.9%,Accepted
+E12,IB state below,opening-range persistence,P(close below the 60m IB | state at 13:00),28,hit rate,0.8214285714285714,0.644082084514089,0.9212161417056989,base rate 28.3%/29.9%,Accepted
+E13,gap up fills,gap fill,P(touch prior close at any time),73,hit rate,0.5342465753424658,0.42098744972394103,0.6440814712771833,coin flip 50%,Rejected as a law
+E13,gap down fills,gap fill,P(touch prior close at any time),54,hit rate,0.3888888888888889,0.2704174250997505,0.5221194341849167,coin flip 50%,Rejected as a law
+E16,range completion at 13:00,spike timing / range,median % of full-day range already printed,127,median completion,0.9610548911376836,,,58.7% at 10:30,Descriptive support
+E16,morning spike timing,spike timing / range,share of first >95th-pct 5m move in 09:30–10:30,127,share,0.85,,,uniform 1/6,Spikes are a morning phenomenon
+E17,close vs path probability,applied probability,"P(close inside ±20) = 82%, P(never touch) = 57%",127,hit rate,0.8188976377952756,0.7428863739239397,0.8761827906231157,never touch 57%,Use close probability only for expiry structures
+E17,IB event is not a trade,applied probability,above 60m IB high at 13:00: P(close above) vs P(13:00→close up),39,trade hit rate,0.48717948717948717,,,event probability 71.8%,"Classifier, not entry"
+E18,long butterfly fair debit,butterfly / long premium,"±20-wing butterfly at nearest 5 strike, 14:00",127,fair debit,10.070147176427165,8.911136080524114,11.282776455616387,P(any payoff) 83%,10.1 pts fair debit
+E18,long butterfly at 2-pt debit,butterfly / long premium,P(payoff > 2) for ±20-wing at 14:00,127,hit rate,0.7874015748031497,0.7083502720910047,0.8495762589205391,EV +8.1 pts,79% profit probability
+E19,W=20 butterfly at 0.7F,butterfly / condor frontier,"P(win) buying at 0.7 x fair, butterfly W=20",127,win rate,0.6535433070866141,0.5673754970084879,0.7306948414771313,"debit 6.95, max return 188%","65% win, 188% max return"
+E19,W=5 butterfly at 0.7F,butterfly / condor frontier,"P(win) buying at 0.7 x fair, butterfly W=5",127,win rate,0.2755905511811024,0.2053354163742472,0.3590233196852322,"debit 0.61, max return 720%","28% win, 720% max return"
+E19,±35/±40 condor at 0.7F,butterfly / condor frontier,"P(win) buying at 0.7 x fair, condor 35/40 M=5",127,win rate,0.9212598425196852,0.8611126194383686,0.9566701040990998,"debit 3.24, max return 54%","92% win, 54% max return"
+E15,multiple-testing audit,robustness,BH correction across headline claims,17,claims surviving,0.29411764705882354,,,17 claims,5/17 survive 5% BH

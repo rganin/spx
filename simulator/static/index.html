@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPX Butterfly Simulator</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ---------------------------------------------------------- left: days -->
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="brand">SPX <span>sim</span></div>
+      <input id="dayFilter" class="filter" placeholder="filter date…" autocomplete="off">
+    </div>
+    <div id="dayList" class="day-list"></div>
+    <div class="side-foot">
+      <div class="muted">127 archived sessions<br>2026-05-19 → 2026-11-17</div>
+    </div>
+  </aside>
+
+  <!-- ---------------------------------------------------------- centre: chart -->
+  <main class="main">
+    <header class="topbar">
+      <div class="day-title">
+        <h1 id="dayLabel">—</h1>
+        <span id="daySub" class="muted"></span>
+      </div>
+      <div class="ticks">
+        <div class="tick"><label>TIME</label><b id="tTime">—</b></div>
+        <div class="tick"><label>SPOT</label><b id="tSpot">—</b></div>
+        <div class="tick"><label>DAY</label><b id="tChange">—</b></div>
+        <div class="tick"><label>RANGE</label><b id="tRange">—</b></div>
+      </div>
+    </header>
+
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+      <div id="chartHint" class="chart-hint">pick a day on the left</div>
+    </div>
+
+    <div class="controls">
+      <button id="btnReset" class="btn ghost" title="back to 09:30">⏮</button>
+      <button id="btnStep" class="btn ghost" title="one bar">▶|</button>
+      <button id="btnPlay" class="btn play">▶ play</button>
+      <div class="speed">
+        <label>speed</label>
+        <input id="speed" type="range" min="40" max="900" step="20" value="420">
+        <span id="speedLabel" class="muted">1×</span>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="spacer"></div>
+      <label class="check"><input type="checkbox" id="study"> study mode (show fair value)</label>
+    </div>
+
+    <div class="lower">
+      <div class="payoff-wrap">
+        <div class="panel-title">expiration payoff vs close</div>
+        <canvas id="payoff"></canvas>
+      </div>
+      <div class="log-wrap">
+        <div class="panel-title">
+          trade log
+          <button id="btnClear" class="mini">clear</button>
+        </div>
+        <div id="logSummary" class="log-summary"></div>
+        <div class="log-scroll"><table id="logTable"></table></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------------------------------------------------------- right: ticket -->
+  <aside class="ticket">
+    <div class="panel-title">structure</div>
+
+    <div class="seg" id="kindSeg">
+      <button data-kind="bf" class="on">butterfly</button>
+      <button data-kind="cd">condor</button>
+    </div>
+
+    <div class="field">
+      <label>center strike <span class="muted" id="centerHint"></span></label>
+      <div class="stepper">
+        <button class="mini" data-center="-5">−5</button>
+        <input id="center" type="number" step="5" inputmode="decimal">
+        <button class="mini" data-center="5">+5</button>
+      </div>
+      <label class="check small"><input type="checkbox" id="follow" checked> follow price</label>
+    </div>
+
+    <div class="field" id="wingField">
+      <label>wing width <span class="muted">W (center → wing)</span></label>
+      <div class="seg small" id="wingSeg"></div>
+    </div>
+
+    <div class="field hidden" id="condorField">
+      <label>plateau half-width <span class="muted">b</span></label>
+      <div class="seg small" id="plateauSeg"></div>
+      <label>outer wing <span class="muted">a</span></label>
+      <div class="seg small" id="condorWingSeg"></div>
+    </div>
+
+    <div class="strikes" id="strikes">—</div>
+
+    <div class="quote-box">
+      <div class="q-row"><span class="muted">ask</span><b id="qAsk" class="big">—</b></div>
+      <div class="q-row"><span class="muted">fair (history)</span><b id="qFair">hidden</b></div>
+      <div class="q-row"><span class="muted">ask / fair</span><b id="qRatio">—</b></div>
+      <div class="q-row"><span class="muted">max payoff</span><b id="qMax">—</b></div>
+      <div class="q-row"><span class="muted">max return</span><b id="qRet">—</b></div>
+      <div class="q-row tiny"><span class="muted">quotes are synthetic · n=<span id="qN">—</span></span></div>
+    </div>
+
+    <div class="field">
+      <label>market</label>
+      <select id="mode">
+        <option value="random">realistic (random richness per day)</option>
+        <option value="fair">fair (no edge)</option>
+        <option value="cheap">cheap (0.75 × fair)</option>
+        <option value="rich">rich (1.15 × fair)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>debit to pay <span class="muted" id="debitHint"></span></label>
+      <input id="debit" type="number" step="0.05" min="0.05">
+    </div>
+
+    <button id="btnBuy" class="btn buy" disabled>buy at ask</button>
+
+    <div id="positions" class="positions"></div>
+
+    <div class="disclaimer">
+      Synthetic prices, historical path. Not investment advice. Quotes are generated from the
+      archive's close distribution; the archive contains no option prices.
+    </div>
+  </aside>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

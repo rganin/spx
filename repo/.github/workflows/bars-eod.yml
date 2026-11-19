@@ -1,0 +1,72 @@
+# Post-close archive of SPX intraday bars, the daily VIX-complex table, and derived features.
+#
+# Two crons for one daily run: 20:35 UTC is 16:35 EDT, 21:35 UTC is 16:35 EST. Both fire every
+# weekday year-round and the guard below drops anything before 16:20 ET, so under EST only the
+# later one survives — but under EDT both do, and the job runs twice a day. That is accepted on
+# purpose. A tighter upper bound would look neater and would silently drop a trigger that fired
+# late, which GitHub's scheduler routinely does (an afternoon GEX cron set for 16:40 UTC was
+# observed firing at 17:02). The second run is cheap and writes nothing: fetch_spx_bars.py is
+# additive, only ever rewrites the current date, and the commit step exits on a clean tree.
+name: SPX bars (post-close)
+
+on:
+  schedule:
+    - cron: '35 20 * * 1-5'
+    - cron: '35 21 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bars-eod
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if the market has not closed yet in ET
+        id: guard
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import sys, os
+          sys.path.insert(0, '.')
+          from fetch_gex_poll import et_now, US_HOLIDAYS_2026
+          now = et_now()
+          why = None
+          if now.weekday() >= 5:
+              why = 'weekend'
+          elif now.strftime('%Y-%m-%d') in US_HOLIDAYS_2026:
+              why = 'market holiday'
+          elif now.hour * 60 + now.minute < 16 * 60 + 20:
+              why = 'before 16:20 ET (this is the off-season cron firing early)'
+          print('run=%s' % ('false' if why else 'true'))
+          print('note=%s ET%s' % (now.strftime('%Y-%m-%d %H:%M'), ' — skipping: ' + why if why else ''))
+          PY
+
+      - name: Report guard decision
+        run: echo "${{ steps.guard.outputs.note }}"
+
+      - name: Fetch intraday bars and the daily series
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          python3 fetch_spx_bars.py
+          python3 fetch_daily.py
+
+      # Separate, and always() — rebuilding features reads only the local archive and touches
+      # no network, so there is no reason for a flaky fetch to skip it. Keeping it on the same
+      # line as the fetches meant a single bad Yahoo response for ^VIX9D silently left the
+      # feature tables two days stale.
+      - name: Rebuild features
+        if: ${{ always() && steps.guard.outputs.run == 'true' }}
+        run: python3 build_features.py
+
+      # always(), so a tier that fails still keeps whatever the other tiers fetched. The
+      # fetch step only reports failure when every tier was unreachable.
+      - name: Commit archive
+        if: ${{ always() && steps.guard.outputs.run == 'true' }}
+        run: bash .github/commit-archive.sh 'bars post-close archive'
