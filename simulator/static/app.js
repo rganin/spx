@@ -8,6 +8,7 @@ const S = {
   playing: false, timer: null,
   kind: 'bf', w: 10, b: 5, offset: 0, center: null, follow: true,
   mode: 'random', study: false,
+  zone: null, showZone: true,
   quote: null, positions: [], trades: [],
   entry: null,
 };
@@ -23,6 +24,7 @@ const sig = (x, d = 2) => (x > 0 ? '+' : '') + Number(x).toFixed(d);
 const nearest5 = (x) => Math.round(x / 5) * 5;
 const minsToHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const pct = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '—' : (x * 100).toFixed(0) + '%';
+const pct1 = (x) => (x === null || x === undefined || Number.isNaN(x)) ? '—' : (x * 100).toFixed(1) + '%';
 
 function toast(msg, bad) {
   const t = document.createElement('div');
@@ -101,12 +103,12 @@ function buildStaticControls() {
     refreshQuote();
   });
 
-  $('#presets').innerHTML = ['13:00', '14:00', '15:00', '15:30', 'close']
+  $('#presets').innerHTML = ['13:00', '14:00', '14:30', '15:00', '15:30', 'close']
     .map(t => `<button data-t="${t}">${t}</button>`).join('');
   $$('#presets button').forEach(b => b.onclick = () => {
     const t = b.dataset.t;
     if (t === 'close') return gotoBar(S.total - 1);
-    const map = { '13:00': 780, '14:00': 840, '15:00': 900, '15:30': 930 };
+    const map = { '13:00': 780, '14:00': 840, '14:30': 870, '15:00': 900, '15:30': 930 };
     const idx = S.presets[String(map[t])];
     gotoBar(idx === undefined ? S.total - 1 : idx);
   });
@@ -120,6 +122,11 @@ function buildStaticControls() {
     if (S.playing) { pause(); play(); }
   };
   $('#study').onchange = () => { S.study = $('#study').checked; renderQuote(); };
+  $('#zoneToggle').onchange = () => {
+    S.showZone = $('#zoneToggle').checked;
+    renderHeader();
+    drawChart();
+  };
   $('#mode').onchange = () => { S.mode = $('#mode').value; refreshQuote(); };
   $('#dayFilter').oninput = renderDays;
   $('#follow').onchange = () => {
@@ -213,7 +220,7 @@ async function loadDay(date, cursor) {
   const firstLoad = S.date !== date;
   S.date = date; S.total = d.total; S.presets = d.presets;
   S.priorClose = d.prior_close; S.priorAtr = d.prior_atr;
-  S.cursor = d.cursor; S.bars = d.bars;
+  S.cursor = d.cursor; S.bars = d.bars; S.zone = d.zone || null;
   if (firstLoad) { S.positions = []; S.entry = null; S.offset = 0; S.center = null; }
 
   $('#dayLabel').textContent = date;
@@ -230,8 +237,9 @@ async function loadDay(date, cursor) {
 
 async function gotoBar(idx) {
   idx = Math.max(0, Math.min(idx, S.total - 1));
+  $('#chartHint').classList.add('hidden');
   const d = await api(`/api/day?date=${S.date}&cursor=${idx}`);
-  S.cursor = d.cursor; S.bars = d.bars;
+  S.cursor = d.cursor; S.bars = d.bars; S.zone = d.zone || null;
   renderHeader();
   renderCenter();
   drawChart();
@@ -250,6 +258,50 @@ function renderHeader() {
   $('#tChange').textContent = chg === null ? '—' : `${sig(chg, 1)}`;
   $('#tChange').className = chg === null ? '' : (chg >= 0 ? 'pos' : 'neg');
   $('#tRange').textContent = `${fmt(hi - lo, 0)}`;
+
+  const z = (S.showZone && S.zone && S.zone.active) ? S.zone : null;
+  const lk = (z && z.locked) ? z.lock : null;
+  if (lk) {
+    $('#tTarget').textContent = fmt(lk.strike, 0);
+    $('#tZoneTag').textContent = '· 90%';
+    $('#tBand').textContent =
+      `${pct1(lk.hit)} · ${fmt(lk.lo, 0)}–${fmt(lk.hi, 0)}`;
+    $('#tBand').className = 'zone-sub on';
+  } else if (z) {
+    $('#tTarget').textContent = '—';
+    $('#tZoneTag').textContent = '';
+    $('#tBand').textContent = 'locks at 14:30 ET';
+    $('#tBand').className = 'zone-sub';
+  } else {
+    $('#tTarget').textContent = '—';
+    $('#tZoneTag').textContent = '';
+    $('#tBand').textContent = S.showZone ? 'opens 12:00 ET' : 'hidden';
+    $('#tBand').className = 'zone-sub';
+  }
+  renderZoneBox();
+}
+
+function renderZoneBox() {
+  const box = $('#zoneBox');
+  const z = (S.showZone && S.zone && S.zone.active) ? S.zone : null;
+  const lk = (z && z.locked) ? z.lock : null;
+  box.classList.toggle('hidden', !lk);
+  if (!lk) return;
+  $('#zbTarget').textContent = fmt(lk.strike, 0);
+  $('#zbPocket').textContent = `90% · ${pct1(lk.hit)}`;
+  $('#zbPocket').className = 'zb-pocket hi';
+  $('#zbState').textContent = `locked 14:30 · EWMA vol · 90% · n=${lk.n}`;
+  $('#zbCall').textContent =
+    `${fmt(lk.lo, 0)}–${fmt(lk.hi, 0)} (${lk.strikes} strikes) · ${pct1(lk.hit)}`;
+  const sp = spot();
+  if (sp !== null) {
+    const d = sp - lk.strike;
+    const inside = sp >= lk.lo && sp <= lk.hi;
+    $('#zbNow').innerHTML = `now ${fmt(sp)} · <b>${sig(d)}</b> from strike · ` +
+      `<b class="${inside ? 'pos' : 'neg'}">${inside ? 'inside' : 'outside'}</b>`;
+  } else {
+    $('#zbNow').textContent = '—';
+  }
 }
 
 /* ---------------------------------------------------------------- playback */
@@ -468,6 +520,20 @@ function drawChart() {
   for (const p of lines) {
     if (p > candHi - 1.2 * span0 && p < candLo + 1.2 * span0) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
   }
+  const zone = (S.showZone && S.zone && S.zone.active) ? S.zone : null;
+  if (zone) {
+    let zlo = Infinity, zhi = -Infinity;
+    for (const q of zone.history) { zlo = Math.min(zlo, q.p80[0]); zhi = Math.max(zhi, q.p80[1]); }
+    const focus = zone.locked ? zone.lock : zone.now;
+    zlo = Math.min(zlo, focus.p80[0]); zhi = Math.max(zhi, focus.p80[1]);
+    if (zone.locked) {
+      zlo = Math.min(zlo, zone.lock.lo);
+      zhi = Math.max(zhi, zone.lock.hi);
+    }
+    const room = 0.8 * span0;
+    lo = Math.min(lo, Math.max(zlo, candLo - room));
+    hi = Math.max(hi, Math.min(zhi, candHi + room));
+  }
   const span = Math.max(5, hi - lo);
   lo -= span * 0.08; hi += span * 0.08;
 
@@ -506,6 +572,9 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
     ctx.setLineDash([]);
   }
+
+  // target zone
+  if (zone) drawZone(ctx, zone, X, Y, padL + pw);
 
   // tent band
   if (S.kind === 'bf') {
@@ -573,6 +642,98 @@ function drawChart() {
   ctx.strokeStyle = 'rgba(79,140,255,0.25)';
   ctx.beginPath(); ctx.moveTo(xNow, padT); ctx.lineTo(xNow, padT + ph); ctx.stroke();
   ctx.restore();
+}
+
+/* One bucket: the calibrated 90% band, frozen at 14:30.  Before the lock only
+   the forming band is drawn; after it, the strike, range and band are static. */
+function drawZone(ctx, z, X, Y, xEnd) {
+  const pts = z.history;
+  if (!pts || !pts.length) return;
+  const G = '47,191,113';
+
+  const history = (key, alpha) => {
+    ctx.beginPath();
+    pts.forEach((q, i) => {
+      const x = X(q.m), y = Y(q[key][1]);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(pts[i].m), Y(pts[i][key][0]));
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${G},${alpha})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${G},${alpha * 2.2})`;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  };
+  history('p80', 0.05);
+  history('p50', 0.075);
+
+  ctx.strokeStyle = `rgba(${G},0.55)`; ctx.lineWidth = 1;
+  for (const idx of [0, 1]) {
+    ctx.beginPath();
+    pts.forEach((q, i) => {
+      const x = X(q.m), y = Y(q.p50[idx]);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  const lk = z.locked ? z.lock : null;
+  if (!lk) {
+    const end = pts[pts.length - 1];
+    ctx.fillStyle = 'rgba(126,226,168,0.65)';
+    ctx.font = '9px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('forming · locks 14:30', X(end.m) - 6, Y(end.p50[1]) - 6);
+    ctx.textAlign = 'left';
+    return;
+  }
+
+  const xL = X(lk.m);
+
+  // frozen bands: 90% is the call, 50/80 are context
+  const band = (key, alpha) => {
+    ctx.beginPath();
+    ctx.moveTo(xL, Y(lk[key][1]));
+    ctx.lineTo(xEnd, Y(lk[key][1]));
+    ctx.lineTo(xEnd, Y(lk[key][0]));
+    ctx.lineTo(xL, Y(lk[key][0]));
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${G},${alpha})`;
+    ctx.fill();
+  };
+  band('p90', 0.13);
+  band('p80', 0.06);
+  band('p50', 0.06);
+
+  // 90% edges
+  ctx.strokeStyle = `rgba(${G},0.85)`; ctx.lineWidth = 1.2;
+  for (const idx of [0, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(xL, Y(lk.p90[idx]));
+    ctx.lineTo(xEnd, Y(lk.p90[idx]));
+    ctx.stroke();
+  }
+  ctx.font = '10px ui-monospace, Menlo, monospace';
+  ctx.fillStyle = '#9ef0c0';
+  ctx.textAlign = 'left';
+  ctx.fillText(`90% · ${pct1(lk.hit)}`, xL + 6, Y(lk.p90[1]) - 4);
+
+  // frozen strike target
+  ctx.strokeStyle = '#2fbf71'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(xL, Y(lk.strike)); ctx.lineTo(xEnd, Y(lk.strike)); ctx.stroke();
+  ctx.fillStyle = '#7ee2a8';
+  ctx.beginPath(); ctx.arc(xL, Y(lk.strike), 2.4, 0, 2 * Math.PI); ctx.fill();
+  ctx.textAlign = 'right';
+  ctx.fillText('strike ' + fmt(lk.strike, 0), xEnd - 5, Y(lk.strike) - 6);
+
+  // lock marker
+  ctx.strokeStyle = 'rgba(126,226,168,0.7)'; ctx.setLineDash([2, 3]);
+  ctx.beginPath(); ctx.moveTo(xL, Y(lk.p90[1])); ctx.lineTo(xL, Y(lk.p90[0])); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#9ef0c0'; ctx.textAlign = 'center';
+  ctx.fillText('14:30 lock', xL, Y(lk.p90[0]) + 12);
+  ctx.textAlign = 'left';
 }
 
 function niceStep(span, target) {

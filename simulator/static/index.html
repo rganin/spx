@@ -33,6 +33,11 @@
         <div class="tick"><label>SPOT</label><b id="tSpot">—</b></div>
         <div class="tick"><label>DAY</label><b id="tChange">—</b></div>
         <div class="tick"><label>RANGE</label><b id="tRange">—</b></div>
+        <div class="tick zone">
+          <label>STRIKE <span id="tZoneTag">· 90%</span></label>
+          <b id="tTarget">—</b>
+          <span id="tBand" class="zone-sub">opens 12:00 ET</span>
+        </div>
       </div>
     </header>
 
@@ -52,6 +57,7 @@
       </div>
       <div class="presets" id="presets"></div>
       <div class="spacer"></div>
+      <label class="check"><input type="checkbox" id="zoneToggle" checked> target zone</label>
       <label class="check"><input type="checkbox" id="study"> study mode (show fair value)</label>
     </div>
 
@@ -73,6 +79,16 @@
 
   <!-- ---------------------------------------------------------- right: ticket -->
   <aside class="ticket">
+    <div class="zone-box hidden" id="zoneBox">
+      <div class="zb-head">
+        <span>strike</span><b id="zbTarget">—</b>
+        <span class="zb-pocket" id="zbPocket">—</span>
+      </div>
+      <div class="zb-state" id="zbState">—</div>
+      <div class="zb-call" id="zbCall">—</div>
+      <div class="zb-now" id="zbNow">—</div>
+    </div>
+
     <div class="panel-title">structure</div>
 
     <div class="seg" id="kindSeg">

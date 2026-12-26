@@ -39,14 +39,26 @@ probability cone.
 ## Interactive simulator
 
 A browser sandbox for the butterfly/condor strategy: pick an archived day, replay the 5m
-chart bar by bar, price a structure, buy it, and advance to the close to settle.
+chart bar by bar, price a structure, buy it, and advance to the close to settle.  At
+14:30 ET one calibrated **90% band** locks the centre strike (nearest 5 to the 14:30
+price) and its strike range: **94.5% leave-one-out coverage, median 11 strikes**
+(mean 12.1, p90 16), all days, no confidence buckets.  The scale is an EWMA of squared
+5-minute returns.  High/low variance estimators (Garman-Klass, Parkinson, Rogers-Satchell)
+were tested too: they give 93.7% at the same median, so the shape of the day's high/low
+adds nothing beyond the level of volatility.  A single 5-point strike is only right 18%;
+the range is the claim.  At 14:00 the same method needs 13 strikes and covers 92.1%; the
+30-minute shift buys two strikes.  A 58-model walk-forward search (E20 plus the broader
+bake-off) found none beats the current price, so the app predicts the range, not a false
+point.
 
 ```bash
+source .venv/bin/activate               # numpy, pandas, scipy
 python3 simulator/server.py --open      # http://127.0.0.1:8787
 python3 simulator/test_sim.py           # backend tests
 ```
 
-No extra dependencies (stdlib server + plain JS canvas chart).  See
+The HTTP server is stdlib; the data layer needs the project's numpy/pandas/scipy venv.
+See
 [simulator/README.md](simulator/README.md) for how the synthetic quotes are generated and
 what the leakage rules are.
 

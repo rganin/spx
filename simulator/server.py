@@ -39,6 +39,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.spxlib import load_sessions, prev_daily_row  # noqa: E402
+from forecast import Zone  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -79,6 +80,7 @@ class Book:
                                  "vix": float(p.get("vix", float("nan")))}
             except Exception:
                 self.prior[d] = {"close": float("nan"), "atr": float("nan"), "vix": float("nan")}
+        self.zone = Zone(sessions)
 
     def price_at(self, date: str, minute: int) -> float | None:
         ends = self.ends[date]
@@ -280,7 +282,8 @@ def api_day(q: dict) -> dict:
         "spot": bars[cursor]["c"],
         "minute": bars[cursor]["end"],
         "done": cursor >= total - 1,
-        "presets": {str(m): BOOK.index_at(date, m) for m in (780, 840, 900, 930)},
+        "presets": {str(m): BOOK.index_at(date, m) for m in (780, 840, 870, 900, 930)},
+        "zone": BOOK.zone.curve(date, bars[cursor]["end"]),
     }
 
 

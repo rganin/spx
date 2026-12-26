@@ -44,6 +44,29 @@ b{font-weight:600}
 .tick{display:flex;flex-direction:column;align-items:flex-end}
 .tick label{font-size:9px;letter-spacing:.1em;color:var(--muted)}
 .tick b{font-variant-numeric:tabular-nums;font-size:14px}
+.tick.zone b{color:var(--good)}
+.tick.zone label span{letter-spacing:0;text-transform:none}
+.zone-sub{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2}
+.zone-sub.on{color:#58c98d}
+.mini-select{background:var(--panel);border:1px solid var(--line2);border-radius:5px;
+  color:var(--fg);font-size:11px;padding:2px 4px;outline:none}
+.zone-box{background:#0f1a15;border:1px solid #23513a;border-radius:8px;padding:9px 11px;
+  display:flex;flex-direction:column;gap:5px}
+.zb-head{display:flex;align-items:baseline;gap:8px}
+.zb-head>span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.zb-head>b{font-size:20px;color:var(--good);font-variant-numeric:tabular-nums}
+.zb-pocket{margin-left:auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;
+  background:#12301f;color:#8fe3b4;font-variant-numeric:tabular-nums}
+.zb-pocket.hi{background:#123a22;color:#9ef0c0}
+.zb-pocket.mid{background:#2a2a16;color:#e0cf7a}
+.zb-pocket.lo{background:#2f1a1a;color:#e79b9b}
+.zb-state{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.zb-call{font-size:11px;color:#9ef0c0;font-variant-numeric:tabular-nums}
+.zb-now{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.zb-now b{color:var(--fg)}
+.zb-ladder{display:flex;flex-wrap:wrap;gap:9px;font-size:11px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.zb-ladder b{color:#8fe3b4;font-weight:600}
 .chart-wrap{position:relative;flex:1;min-height:0;padding:6px 6px 0}
 #chart{width:100%;height:100%;display:block}
 .chart-hint{position:absolute;inset:auto 0 45% 0;text-align:center;color:var(--muted);
